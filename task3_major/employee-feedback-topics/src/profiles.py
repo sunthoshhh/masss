@@ -15,6 +15,8 @@ cues that are defensible from text alone:
 We are deliberately conservative: these are inferences from one short text and
 are labelled as such, not asserted as ground truth about the person.
 """
+
+from __future__ import annotations
 import re
 import pandas as pd
 from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer

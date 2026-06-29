@@ -29,45 +29,36 @@ import profiles
 def main():
     C.OUT_DIR.mkdir(exist_ok=True)
 
-    # 1. ----------------------------------------------------- clean
     clean, dropped = data_prep.load_clean()
     print(f"[1] cleaned: kept {len(clean)} / dropped {len(dropped)}")
 
-    # 2. ----------------------------------------------------- embed (BERT)
     print("[2] embedding with BERT ...")
     emb = embed.embed(clean[C.COL_TEXT].tolist())
 
-    # 3. ----------------------------------------------------- topics
     clean, topic_summary, method = topics.discover_topics(clean, emb)
     n_topics = len(topic_summary)
     print(f"[3] discovered {n_topics} topics via {method}")
     topic_summary.to_csv(C.OUT_DIR / "topics.csv", index=False)
 
-    # 4. ----------------------------------------------------- classifier head
     print("[4] training linear classification head ...")
     _, report, _ = classifier.train_head(emb, clean["topic"].to_numpy())
     (C.OUT_DIR / "classifier_report.txt").write_text(report)
 
-    # 5. ----------------------------------------------------- topic x dept
     counts, share = analyze.topic_by_department(clean, topic_summary)
     counts.to_csv(C.OUT_DIR / "topic_by_department_counts.csv")
     share.to_csv(C.OUT_DIR / "topic_by_department_share.csv")
     analyze.plot_heatmap(share, C.OUT_DIR / "topic_by_department.png")
 
-    # 6. ----------------------------------------------------- profiles (bonus)
     prof = profiles.build_profiles(clean, topic_summary)
     prof.to_csv(C.OUT_DIR / "individual_profiles.csv", index=False)
     analyze.plot_sentiment(prof, C.OUT_DIR / "sentiment_by_department.png")
 
-    # per-department rollup (readable answer to objective 2)
     dept_summary = analyze.department_summary(clean, topic_summary, prof)
     dept_summary.to_csv(C.OUT_DIR / "department_summary.csv", index=False)
 
-    # per-document topic assignment (audit trail)
     clean[[C.COL_ID, C.COL_DEPT, C.COL_TEXT, "topic"]].to_csv(
         C.OUT_DIR / "document_topics.csv", index=False)
 
-    # run summary
     summary = {
         "rows_total": int(len(clean) + len(dropped)),
         "rows_kept": int(len(clean)),

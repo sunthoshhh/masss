@@ -1,20 +1,3 @@
-"""
-The RAG pipeline, plus the command-line entry point.
-
-The top half is the engine: retrieve relevant chunks, then generate a grounded
-answer. The bottom half (under `if __name__ == "__main__"`) is the CLI wrapper
-around it — reading the API key, parsing arguments, printing results.
-
-They live in one file by choice. The engine still doesn't depend on the CLI:
-you can `from rag import RAGPipeline` and use it from a notebook, a web app, or
-a test, and never touch the command-line code below.
-
-Run it as a module so the package-relative imports resolve:
-
-    python -m rag.pipeline            # answer the default Swiss-vs-UK question
-    python -m rag.pipeline --chat     # interactive Q&A
-    python -m rag.pipeline "your own question here"
-"""
 
 import os
 import sys
@@ -30,8 +13,8 @@ from .store import VectorStore
 
 @dataclass
 class Answer:
-    """What we hand back to the caller: the text plus the chunks we relied on."""
     text: str
+    
     sources: list[Chunk]
 
 
@@ -47,22 +30,21 @@ class RAGPipeline:
         return cls(client, store)
 
     def answer(self, question: str, top_k: int | None = None) -> Answer:
-        """Answer a question grounded in the retrieved document chunks."""
+        
         top_k = top_k or config.TOP_K
 
-        # 1. Retrieve the most relevant passages.
+        
         retrieved = self.store.search(self.client, question, top_k)
         context_blocks = [chunk.as_context_block() for chunk in retrieved]
 
-        # 2. Build the messages. The system prompt does the heavy lifting on
-        #    grounding; the user message carries the context + the question.
+        
+        
         messages = [
             {"role": "system", "content": prompts.SYSTEM_PROMPT},
             {"role": "user", "content": prompts.build_user_message(question, context_blocks)},
         ]
 
-        # 3. Generate. Temperature is pinned low in config for repeatable,
-        #    fact-focused answers.
+    
         response = self.client.chat.completions.create(
             model=config.CHAT_MODEL,
             messages=messages,
@@ -72,15 +54,8 @@ class RAGPipeline:
         return Answer(text=response.choices[0].message.content, sources=retrieved)
 
 
-# ---------------------------------------------------------------------------
-# Command-line interface
-#
-# Everything below is just the "run it from a terminal" wrapper. It reads the
-# key, parses arguments, and prints things. None of the logic above depends on
-# any of it.
-# ---------------------------------------------------------------------------
 
-# The question the assessment specifically asks for. Used as the default run.
+
 DEFAULT_QUESTION = (
     "What are the main differences between the Swiss and UK approaches to "
     "dormant assets? Cover when assets become dormant, what happens to them "
@@ -90,8 +65,8 @@ DEFAULT_QUESTION = (
 
 def get_client() -> OpenAI:
     """Build the OpenAI client, reading the key from the environment / .env file."""
-    load_dotenv()  # pulls OPENAI_API_KEY out of a local .env if present
-    api_key = os.getenv("OPENAI_API_KEY")
+    load_dotenv()  
+    api_key = os.getenv("G_API_KEY")
     if not api_key or api_key.startswith("sk-REPLACE"):
         sys.exit(
             "No OpenAI API key found.\n"
@@ -109,7 +84,7 @@ def print_answer(answer: Answer) -> None:
     print(answer.text)
     print("=" * 70)
 
-    # Show which passages backed the answer, de-duplicated by page.
+    
     seen = set()
     print("\nRetrieved from:")
     for chunk in answer.sources:
@@ -138,7 +113,7 @@ def chat_loop(pipeline: "RAGPipeline") -> None:
 def main() -> None:
     client = get_client()
 
-    # Building the pipeline embeds the documents (or loads them from cache).
+    
     print("Indexing documents...")
     pipeline = RAGPipeline.from_documents(client)
 
@@ -146,7 +121,7 @@ def main() -> None:
     if args and args[0] == "--chat":
         chat_loop(pipeline)
     elif args:
-        # Treat any other arguments as a one-off question.
+        
         question = " ".join(args)
         print_answer(pipeline.answer(question))
     else:

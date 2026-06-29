@@ -5,6 +5,8 @@ These carry no topical signal and would pollute the clusters, so we drop them
 before embedding. The rule is intentionally explicit and reported, so the
 filtering is auditable rather than a silent black box.
 """
+
+from __future__ import annotations
 import re
 import pandas as pd
 

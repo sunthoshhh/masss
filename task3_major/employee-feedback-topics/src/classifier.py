@@ -9,6 +9,8 @@ corpus. Because the encoder is frozen, this trains in seconds on CPU.
 
 Noise points (topic == -1) are excluded from training.
 """
+
+from __future__ import annotations
 import numpy as np
 import torch
 import torch.nn as nn

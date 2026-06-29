@@ -4,6 +4,8 @@ Produces a topic x department matrix (counts and within-department share) plus
 two figures: a heatmap of the share matrix and a bar chart of sentiment by
 department. Everything is written to outputs/.
 """
+
+from __future__ import annotations
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -19,7 +21,6 @@ def topic_by_department(df: pd.DataFrame, topic_summary: pd.DataFrame):
     assigned["topic_label"] = assigned["topic"].map(label_map)
 
     counts = pd.crosstab(assigned["topic_label"], assigned[C.COL_DEPT])
-    # Share within each department (column-normalised).
     share = counts.div(counts.sum(axis=0).clip(lower=1), axis=1).round(3)
     return counts, share
 
@@ -45,13 +46,13 @@ def department_summary(df: pd.DataFrame, topic_summary: pd.DataFrame,
 
     counts = pd.crosstab(assigned["topic_label"], assigned[C.COL_DEPT])
     share = counts.div(counts.sum(axis=0).clip(lower=1), axis=1)
-    overall = counts.sum(axis=1) / counts.sum().sum()        # corpus-wide share
+    overall = counts.sum(axis=1) / counts.sum().sum()
 
     rows = []
     for dept in counts.columns:
         col = share[dept].sort_values(ascending=False)
         lift = (share[dept] / overall.clip(lower=1e-9)).sort_values(ascending=False)
-        lift = lift[col.reindex(lift.index) > 0]             # ignore absent topics
+        lift = lift[col.reindex(lift.index) > 0]
         sent = profiles.loc[profiles[C.COL_DEPT] == dept, "sentiment"]
         sent_pct = sent.value_counts(normalize=True)
         rows.append({
